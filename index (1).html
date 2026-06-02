@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>人工智能伦理 · The Ethics of AI</title>
+<meta name="description" content="一个关于 AI 伦理的互动课堂页面：实时投票、伦理两难、自由讨论。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#06060e;
+  --bg-2:#0b0b1a;
+  --panel:rgba(20,21,40,0.55);
+  --panel-solid:#11122a;
+  --border:rgba(140,150,255,0.16);
+  --border-bright:rgba(140,150,255,0.4);
+  --ink:#eef0ff;
+  --ink-dim:#a6a9d0;
+  --ink-faint:#6e7199;
+  --blue:oklch(0.72 0.17 252);
+  --violet:oklch(0.70 0.20 300);
+  --cyan:oklch(0.80 0.14 200);
+  --pink:oklch(0.74 0.18 350);
+  --glow-blue:oklch(0.72 0.17 252 / 0.55);
+  --glow-violet:oklch(0.70 0.20 300 / 0.5);
+  --maxw:1080px;
+  --r:18px;
+  --serif:"Space Grotesk",system-ui,sans-serif;
+  --sans:"Noto Sans SC","Space Grotesk",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  position:relative;
+}
+/* ---------- backdrop ---------- */
+.bg-fx{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.bg-fx::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(900px 600px at 12% -5%, oklch(0.72 0.17 252 / 0.18), transparent 60%),
+    radial-gradient(800px 700px at 95% 8%, oklch(0.70 0.20 300 / 0.16), transparent 60%),
+    radial-gradient(900px 900px at 50% 110%, oklch(0.80 0.14 200 / 0.10), transparent 60%);
+}
+.grid-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(140,150,255,0.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(140,150,255,0.045) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 85%);
+  -webkit-mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 85%);
+}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;pointer-events:none;animation:drift 22s ease-in-out infinite alternate}
+.orb.b1{width:420px;height:420px;background:var(--glow-blue);top:-120px;left:-80px}
+.orb.b2{width:380px;height:380px;background:var(--glow-violet);top:30%;right:-120px;animation-delay:-7s}
+@keyframes drift{to{transform:translate3d(40px,60px,0) scale(1.15)}}
+
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(6,6,14,0.92),rgba(6,6,14,0.55));
+  border-bottom:1px solid var(--border)}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:18px}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:.05em;color:var(--ink);display:flex;align-items:center;gap:9px;font-weight:700;white-space:nowrap}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 12px 2px var(--glow-blue);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4;transform:scale(.8)}}
+.nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{font-family:var(--mono);font-size:12px;color:var(--ink-dim);text-decoration:none;padding:6px 11px;border-radius:8px;transition:.2s;white-space:nowrap}
+.nav-links a:hover{color:var(--ink);background:rgba(140,150,255,0.1)}
+
+/* ---------- hero ---------- */
+.hero{padding:90px 0 70px;text-align:center;position:relative}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.32em;color:var(--cyan);text-transform:uppercase;margin-bottom:26px;opacity:.9}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(42px,8.5vw,92px);line-height:1.02;letter-spacing:-.02em;
+  background:linear-gradient(180deg,#fff 30%,#b9bdf0 75%,#8b86d8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px}
+.hero .h1-en{font-family:var(--serif);font-weight:500;font-size:clamp(16px,3.2vw,26px);letter-spacing:.04em;color:var(--ink-dim);margin-bottom:30px}
+.hero .h1-en b{color:var(--violet);font-weight:600}
+.hero p.lead{max-width:620px;margin:0 auto 38px;color:var(--ink-dim);font-size:clamp(15px,2.2vw,18px)}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{font-family:var(--sans);font-weight:500;font-size:15px;border:none;cursor:pointer;padding:13px 26px;border-radius:12px;transition:.22s;text-decoration:none;display:inline-flex;align-items:center;gap:9px}
+.btn-primary{background:linear-gradient(120deg,var(--blue),var(--violet));color:#fff;box-shadow:0 8px 30px -8px var(--glow-violet)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 40px -8px var(--glow-violet)}
+.btn-ghost{background:rgba(140,150,255,0.07);color:var(--ink);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border-bright);background:rgba(140,150,255,0.13)}
+.live-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);
+  background:rgba(140,150,255,0.06);border:1px solid var(--border);padding:7px 14px;border-radius:999px;margin-top:34px}
+.live-badge .ldot{width:7px;height:7px;border-radius:50%;background:#3ee08f;box-shadow:0 0 10px 1px #3ee08f;animation:pulse 1.8s infinite}
+
+/* ---------- section shell ---------- */
+section.block{padding:62px 0;position:relative}
+.sec-head{margin-bottom:36px}
+.sec-tag{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sec-tag::before{content:"";width:26px;height:1px;background:var(--cyan);opacity:.6}
+.sec-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,5vw,44px);letter-spacing:-.015em;line-height:1.08}
+.sec-head .h2-en{font-family:var(--serif);font-weight:400;font-size:clamp(14px,2.4vw,18px);color:var(--ink-faint);margin-top:6px}
+.sec-head p.intro{color:var(--ink-dim);max-width:640px;margin-top:14px;font-size:15.5px}
+
+/* ---------- topic cards ---------- */
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.topic{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:24px;cursor:pointer;
+  transition:.25s;position:relative;overflow:hidden;backdrop-filter:blur(8px)}
+.topic::after{content:"";position:absolute;inset:0;border-radius:var(--r);padding:1px;
+  background:linear-gradient(135deg,transparent,var(--accent,var(--blue)),transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:.25s}
+.topic:hover{transform:translateY(-4px);border-color:var(--border-bright)}
+.topic:hover::after{opacity:.7}
+.topic .tnum{font-family:var(--mono);font-size:12px;color:var(--accent,var(--blue));opacity:.8}
+.topic .ticon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;margin:14px 0 16px;
+  background:color-mix(in oklch,var(--accent,var(--blue)) 20%,transparent);border:1px solid color-mix(in oklch,var(--accent,var(--blue)) 40%,transparent)}
+.topic .ticon svg{width:22px;height:22px;stroke:var(--accent,var(--blue))}
+.topic h3{font-family:var(--serif);font-size:20px;font-weight:600;margin-bottom:3px}
+.topic .ten{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em;margin-bottom:12px}
+.topic .tbody{color:var(--ink-dim);font-size:14.5px;max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s,margin .3s}
+.topic.open .tbody{max-height:340px;opacity:1;margin-top:6px}
+.topic .tmore{font-family:var(--mono);font-size:12px;color:var(--accent,var(--blue));margin-top:14px;display:inline-flex;align-items:center;gap:6px}
+.topic .tmore .chev{transition:.3s}
+.topic.open .tmore .chev{transform:rotate(180deg)}
+
+/* ---------- polls ---------- */
+.poll{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:26px 26px 24px;margin-bottom:18px;backdrop-filter:blur(8px)}
+.poll .q{font-family:var(--serif);font-size:21px;font-weight:600;margin-bottom:4px;line-height:1.25}
+.poll .q-en{font-family:var(--mono);font-size:12.5px;color:var(--ink-faint);margin-bottom:18px}
+.opt{position:relative;display:block;width:100%;text-align:left;border:1px solid var(--border);background:rgba(140,150,255,0.04);
+  border-radius:12px;padding:13px 16px;margin-bottom:10px;cursor:pointer;transition:.2s;overflow:hidden;color:var(--ink);font-family:var(--sans);font-size:15px}
+.opt:hover:not(.voted){border-color:var(--border-bright);background:rgba(140,150,255,0.1)}
+.opt .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,color-mix(in oklch,var(--blue) 35%,transparent),color-mix(in oklch,var(--violet) 30%,transparent));
+  transition:width 1.1s cubic-bezier(.22,1,.36,1);z-index:0;border-radius:12px 0 0 12px}
+.opt .lab{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.opt .pct{font-family:var(--mono);font-weight:700;font-size:14px;opacity:0;transition:opacity .4s;color:#fff}
+.poll.done .opt .pct{opacity:1}
+.poll.done .opt{cursor:default}
+.opt.mine{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.opt.mine .lab::before{content:"✓ ";color:var(--cyan);font-weight:700}
+.poll-foot{font-family:var(--mono);font-size:12px;color:var(--ink-faint);margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+
+/* ---------- dilemmas ---------- */
+.dgrid{display:grid;gap:18px}
+.dilemma{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:26px;backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.dilemma .dtag{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--pink);text-transform:uppercase;margin-bottom:12px}
+.dilemma .scn{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.35;margin-bottom:6px}
+.dilemma .scn-en{font-family:var(--mono);font-size:12px;color:var(--ink-faint);margin-bottom:20px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.choices{grid-template-columns:1fr}}
+.choice{border:1px solid var(--border);border-radius:13px;padding:16px;cursor:pointer;transition:.22s;background:rgba(140,150,255,0.04);position:relative;overflow:hidden}
+.choice:hover:not(.locked){border-color:var(--border-bright);transform:translateY(-2px)}
+.choice .ck{font-family:var(--mono);font-size:13px;font-weight:700;margin-bottom:7px}
+.choice.A .ck{color:var(--cyan)}
+.choice.B .ck{color:var(--pink)}
+.choice .ctext{font-size:14.5px;color:var(--ink)}
+.choice .cbar{height:7px;border-radius:99px;background:rgba(255,255,255,0.08);margin-top:14px;overflow:hidden;opacity:0;transition:opacity .4s}
+.choice .cbar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+.choice.A .cbar i{background:var(--cyan)}
+.choice.B .cbar i{background:var(--pink)}
+.choice .cpct{font-family:var(--mono);font-size:12.5px;font-weight:700;margin-top:8px;opacity:0;transition:opacity .4s}
+.dilemma.revealed .cbar,.dilemma.revealed .cpct{opacity:1}
+.dilemma.revealed .choice{cursor:default}
+.choice.mine{box-shadow:inset 0 0 0 1.5px currentColor}
+.choice.A.mine{box-shadow:inset 0 0 0 1.5px var(--cyan)}
+.choice.B.mine{box-shadow:inset 0 0 0 1.5px var(--pink)}
+.dnote{margin-top:18px;padding:14px 16px;border-radius:12px;background:rgba(140,150,255,0.06);border-left:2px solid var(--violet);
+  font-size:14px;color:var(--ink-dim);max-height:0;overflow:hidden;opacity:0;transition:.4s}
+.dilemma.revealed .dnote{max-height:200px;opacity:1}
+.dnote b{color:var(--ink)}
+
+/* ---------- discussion ---------- */
+.disc-form{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:22px;backdrop-filter:blur(8px)}
+.disc-form .row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.disc-form input,.disc-form select,.disc-form textarea{font-family:var(--sans);background:rgba(8,8,18,0.6);border:1px solid var(--border);
+  border-radius:10px;color:var(--ink);padding:11px 14px;font-size:14.5px;outline:none;transition:.2s}
+.disc-form input:focus,.disc-form select:focus,.disc-form textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px oklch(0.72 0.17 252 / 0.18)}
+.disc-form input.name{width:170px}
+.disc-form select{flex:1;min-width:160px}
+.disc-form textarea{width:100%;resize:vertical;min-height:74px;line-height:1.6}
+.disc-form .actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:12px;flex-wrap:wrap}
+.disc-form .hint{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint)}
+.disc-sort{display:flex;gap:6px;margin-bottom:14px}
+.disc-sort button{font-family:var(--mono);font-size:12px;background:transparent;border:1px solid var(--border);color:var(--ink-dim);
+  padding:6px 13px;border-radius:8px;cursor:pointer;transition:.2s}
+.disc-sort button.on{color:#fff;border-color:var(--blue);background:rgba(140,150,255,0.12)}
+.comment{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:12px;display:flex;gap:14px;backdrop-filter:blur(6px);animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.cvote{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:42px}
+.cvote button{background:rgba(140,150,255,0.07);border:1px solid var(--border);color:var(--ink-dim);width:38px;height:34px;border-radius:9px;cursor:pointer;transition:.2s;font-size:15px;line-height:1}
+.cvote button:hover{border-color:var(--blue);color:var(--cyan)}
+.cvote button.up{background:rgba(140,150,255,0.18);border-color:var(--blue);color:var(--cyan)}
+.cvote .cnum{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--ink)}
+.cbody{flex:1;min-width:0}
+.cmeta{display:flex;align-items:center;gap:9px;margin-bottom:5px;flex-wrap:wrap}
+.cmeta .cname{font-weight:700;font-size:14px;color:var(--ink)}
+.cmeta .ctopic{font-family:var(--mono);font-size:10.5px;color:var(--violet);background:color-mix(in oklch,var(--violet) 16%,transparent);padding:2px 8px;border-radius:99px}
+.cmeta .ctime{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.ctext-body{font-size:14.5px;color:var(--ink-dim);word-break:break-word;white-space:pre-wrap}
+.empty{text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:13px;padding:34px 0}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--border);margin-top:40px;padding:34px 0 60px;text-align:center}
+footer .fnote{font-family:var(--mono);font-size:12px;color:var(--ink-faint);max-width:560px;margin:0 auto 18px;line-height:1.7}
+.reset{font-family:var(--mono);font-size:12px;background:transparent;border:1px solid var(--border);color:var(--ink-dim);padding:9px 18px;border-radius:9px;cursor:pointer;transition:.2s}
+.reset:hover{border-color:var(--pink);color:var(--pink)}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .orb{animation:none}
+  *{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="bg-fx"></div>
+<div class="grid-fx"></div>
+<div class="orb b1"></div>
+<div class="orb b2"></div>
+
+<nav class="nav">
+  <div class="nav-in">
+    <div class="brand"><span class="dot"></span>AI&nbsp;ETHICS&nbsp;/&nbsp;伦理</div>
+    <div class="nav-links">
+      <a href="#issues">议题</a>
+      <a href="#poll">投票</a>
+      <a href="#dilemma">两难</a>
+      <a href="#discuss">讨论</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="eyebrow">课堂互动 · Interactive Session</div>
+  <h1>人工智能<br />的伦理边界</h1>
+  <div class="h1-en">The Ethics of <b>Artificial Intelligence</b></div>
+  <p class="lead">AI 正在重塑我们的生活，但它带来的难题没有标准答案。今天，由<b style="color:var(--ink)">你</b>来表态、投票、辩论。</p>
+  <div class="hero-cta">
+    <a href="#poll" class="btn btn-primary">开始投票 →</a>
+    <a href="#issues" class="btn btn-ghost">了解议题</a>
+  </div>
+  <div class="live-badge"><span class="ldot"></span><span id="liveCount">正在加载参与数据…</span></div>
+</header>
+
+<!-- ISSUES -->
+<section class="block wrap" id="issues">
+  <div class="sec-head reveal">
+    <div class="sec-tag">现状速览 · The Landscape</div>
+    <h2>六大核心伦理议题</h2>
+    <div class="h2-en">Six core dilemmas of the AI era</div>
+    <p class="intro">点击任意卡片展开了解。这些不是遥远的科幻——它们正发生在招聘、医疗、司法和你每天刷到的内容里。</p>
+  </div>
+  <div class="topics" id="topicGrid"></div>
+</section>
+
+<!-- POLL -->
+<section class="block wrap" id="poll">
+  <div class="sec-head reveal">
+    <div class="sec-tag">实时投票 · Live Poll</div>
+    <h2>你怎么看？</h2>
+    <div class="h2-en">Tap to vote — results reveal instantly</div>
+    <p class="intro">投票后立即看到全班的实时分布。每道题只能投一次（数据保存在你的浏览器中）。</p>
+  </div>
+  <div id="pollList"></div>
+</section>
+
+<!-- DILEMMA -->
+<section class="block wrap" id="dilemma">
+  <div class="sec-head reveal">
+    <div class="sec-tag">伦理两难 · The Hard Choice</div>
+    <h2>如果是你，会怎么选？</h2>
+    <div class="h2-en">No right answer — only trade-offs</div>
+    <p class="intro">每个情景都没有完美答案。先做选择，再看看大家站在哪一边，以及背后的张力。</p>
+  </div>
+  <div class="dgrid" id="dilemmaList"></div>
+</section>
+
+<!-- DISCUSS -->
+<section class="block wrap" id="discuss">
+  <div class="sec-head reveal">
+    <div class="sec-tag">自由讨论 · Open Floor</div>
+    <h2>说出你的观点</h2>
+    <div class="h2-en">Post anonymously · upvote what resonates</div>
+    <p class="intro">AI 最让你担心，还是最让你期待的是什么？留下一句话，给认同的观点点赞。</p>
+  </div>
+
+  <div class="disc-form reveal">
+    <div class="row">
+      <input class="name" id="dName" type="text" placeholder="昵称（可选 / optional）" maxlength="24" />
+      <select id="dTopic">
+        <option value="综合">综合 General</option>
+        <option value="算法偏见">算法偏见</option>
+        <option value="隐私监控">隐私监控</option>
+        <option value="深度伪造">深度伪造</option>
+        <option value="就业自动化">就业自动化</option>
+        <option value="决策透明">决策透明</option>
+        <option value="自主武器">自主武器</option>
+      </select>
+    </div>
+    <textarea id="dText" placeholder="写下你的观点…（最多 280 字）" maxlength="280"></textarea>
+    <div class="actions">
+      <span class="hint" id="charHint">0 / 280</span>
+      <button class="btn btn-primary" id="postBtn">发布观点</button>
+    </div>
+  </div>
+
+  <div class="disc-sort">
+    <button data-sort="top" class="on">🔥 最热</button>
+    <button data-sort="new">🕐 最新</button>
+  </div>
+  <div id="commentList"></div>
+</section>
+
+<footer class="wrap">
+  <p class="fnote">本页面为课堂演示版：你的投票与留言仅保存在<b>本设备浏览器</b>中，刷新不会丢失，但不会跨设备同步。预置数据用于模拟班级整体分布。<br />A static classroom demo — your data lives in this browser only.</p>
+  <button class="reset" id="resetBtn">↺ 重置我的所有数据</button>
+</footer>
+
+<script>
+/* ============ DATA ============ */
+const ACCENTS=["var(--blue)","var(--violet)","var(--cyan)","var(--pink)","oklch(0.74 0.16 140)","oklch(0.78 0.15 60)"];
+const ICONS={
+  bias:'<path d="M3 6h18M3 12h18M3 18h12"/><circle cx="19" cy="18" r="2"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  mask:'<path d="M4 5h16v8a8 8 0 0 1-16 0z"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/>',
+  work:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v3"/>',
+  box:'<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+  shield:'<path d="M12 2 4 5v6c0 5 3.5 8 8 11 4.5-3 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>'
+};
+const TOPICS=[
+  {icon:'bias',t:"算法偏见与歧视",en:"Algorithmic Bias",d:"AI 从历史数据中学习，也会继承其中的偏见。招聘算法可能歧视女性，信贷模型可能压低特定群体的额度，人脸识别在深肤色人群上错误率更高。当偏见被代码放大并大规模运行，它会以「客观」的名义伤害人。"},
+  {icon:'eye',t:"数据隐私与监控",en:"Privacy & Surveillance",d:"训练 AI 需要海量数据，而这些数据往往来自我们。人脸识别让公共空间无处遁形，推荐系统比你更懂你的喜好。便利与监控之间的界线，正在被一点点重新划定——通常没有征求你的同意。"},
+  {icon:'mask',t:"深度伪造与虚假信息",en:"Deepfakes & Misinformation",d:"AI 可以伪造任何人的声音、面孔和言论，且越来越难分辨真假。当「眼见」不再「为实」，我们如何信任新闻、证据，甚至一通电话？这动摇的是社会共识的根基。"},
+  {icon:'work',t:"就业取代与自动化",en:"Jobs & Automation",d:"AI 正在接手从客服、翻译到设计、编程的工作。它创造新岗位，也淘汰旧岗位——但被淘汰的人和新机会往往不是同一批人。我们该如何应对这场不均衡的转型？"},
+  {icon:'box',t:"决策透明与可解释",en:"Transparency",d:"当 AI 拒绝了你的贷款、给出诊断、或在法庭上影响量刑，你能问「为什么」吗？许多模型是「黑箱」，连开发者也难以完全解释。没有透明，就没有问责。"},
+  {icon:'shield',t:"自主武器与军事化",en:"Autonomous Weapons",d:"具备自主选择并攻击目标能力的武器系统已不再遥远。把「生杀」的决定交给算法，是否跨越了人类不该跨越的红线？谁又该为它的错误负责？"}
+];
+const POLLS=[
+  {id:"p1",q:"你认为目前 AI 的发展速度是？",en:"How fast is AI moving right now?",
+   opts:[{id:"a",t:"太快了，社会跟不上"},{id:"b",t:"刚刚好"},{id:"c",t:"还不够快"}],seed:[34,11,5]},
+  {id:"p2",q:"当 AI 造成伤害时，谁该负主要责任？",en:"Who is most responsible when AI causes harm?",
+   opts:[{id:"a",t:"开发它的公司"},{id:"b",t:"使用它的人"},{id:"c",t:"制定规则的监管者"}],seed:[28,9,16]},
+  {id:"p3",q:"你愿意让 AI 参与重要的医疗诊断决策吗？",en:"Would you let AI help decide your medical diagnosis?",
+   opts:[{id:"a",t:"愿意，由医生把关"},{id:"b",t:"只在辅助参考时"},{id:"c",t:"不愿意"}],seed:[22,26,7]}
+];
+const DILEMMAS=[
+  {id:"d1",scn:"一辆自动驾驶汽车刹车失灵，前方是 5 名行人，急转则会撞向 1 名路人。",en:"Self-driving car, brakes fail: 5 ahead or swerve into 1?",
+   A:"保持直行（保护车内乘客与既定路线）",B:"急转，牺牲少数",seed:[19,33],
+   note:"<b>经典电车难题。</b>它不再是哲学课的假设——程序员必须提前把答案写进代码。可一旦写下，就等于由工程师替全社会做了道德决定。"},
+  {id:"d2",scn:"一幅由 AI 生成的画作，在毫不知情的评委手中赢得了艺术大奖。",en:"An AI-made painting wins a human art prize.",
+   A:"取消资格，这不算「人类创作」",B:"允许获奖，结果说明一切",seed:[27,21],
+   note:"<b>创作的定义之争。</b>当工具强大到模糊了「谁在创作」，我们究竟在奖励技艺、情感，还是最终的成品？版权又该归谁？"},
+  {id:"d3",scn:"一套 AI 能以 95% 准确率预测谁将犯罪，但会误伤无辜者。",en:"AI predicts crime at 95% accuracy — but flags innocents.",
+   A:"部署，安全大于一切",B:"禁止，自由不可让渡",seed:[15,38],
+   note:"<b>安全与自由的拉锯。</b>「预测」即「预判」。当系统因为你「可能」犯罪而限制你，无罪推定还成立吗?5% 的误判落在具体的人身上，就是 100%。"}
+];
+
+/* ============ STORAGE ============ */
+const LS={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const K={polls:"aiE_polls",pvote:"aiE_pvote",dil:"aiE_dil",dvote:"aiE_dvote",cm:"aiE_cm",cmv:"aiE_cmv"};
+
+function seedPolls(){
+  let store=LS.get(K.polls,null);
+  if(!store){store={};POLLS.forEach(p=>{store[p.id]={};p.opts.forEach((o,i)=>{store[p.id][o.id]=p.seed[i]+Math.floor(Math.random()*7)})});LS.set(K.polls,store)}
+  return store;
+}
+function seedDil(){
+  let store=LS.get(K.dil,null);
+  if(!store){store={};DILEMMAS.forEach(d=>{store[d.id]={A:d.seed[0]+Math.floor(Math.random()*6),B:d.seed[1]+Math.floor(Math.random()*6)}});LS.set(K.dil,store)}
+  return store;
+}
+
+/* ============ RENDER: TOPICS ============ */
+function renderTopics(){
+  const g=document.getElementById('topicGrid');
+  TOPICS.forEach((t,i)=>{
+    const el=document.createElement('div');
+    el.className='topic reveal';el.style.setProperty('--accent',ACCENTS[i%ACCENTS.length]);
+    el.style.transitionDelay=(i*60)+'ms';
+    el.innerHTML=`<div class="tnum">0${i+1}</div>
+      <div class="ticon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[t.icon]}</svg></div>
+      <h3>${t.t}</h3><div class="ten">${t.en}</div>
+      <div class="tbody">${t.d}</div>
+      <span class="tmore">展开 / 收起 <span class="chev">▾</span></span>`;
+    el.addEventListener('click',()=>el.classList.toggle('open'));
+    g.appendChild(el);
+  });
+}
+
+/* ============ RENDER: POLLS ============ */
+function renderPolls(){
+  const store=seedPolls(),voted=LS.get(K.pvote,{}),list=document.getElementById('pollList');
+  POLLS.forEach(p=>{
+    const wrap=document.createElement('div');wrap.className='poll reveal';wrap.id='poll-'+p.id;
+    let opts='';p.opts.forEach(o=>{opts+=`<button class="opt" data-poll="${p.id}" data-opt="${o.id}"><span class="fill"></span><span class="lab"><span>${o.t}</span><span class="pct"></span></span></button>`});
+    wrap.innerHTML=`<div class="q">${p.q}</div><div class="q-en">${p.en}</div>${opts}<div class="poll-foot"><span class="total"></span><span class="hint-vote">点击选项投票 →</span></div>`;
+    list.appendChild(wrap);
+    if(voted[p.id])lockPoll(p,store,voted[p.id]);
+  });
+  list.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    const pid=b.dataset.poll,oid=b.dataset.opt,voted=LS.get(K.pvote,{});
+    if(voted[pid])return;
+    const store=LS.get(K.polls,{});store[pid][oid]++;LS.set(K.polls,store);
+    voted[pid]=oid;LS.set(K.pvote,voted);
+    lockPoll(POLLS.find(p=>p.id===pid),store,oid);updateLive();
+  }));
+}
+function lockPoll(p,store,mine){
+  const wrap=document.getElementById('poll-'+p.id);wrap.classList.add('done');
+  const counts=store[p.id],total=Object.values(counts).reduce((a,b)=>a+b,0);
+  wrap.querySelector('.total').textContent=total+' 人已投票';
+  wrap.querySelector('.hint-vote').textContent='你的选择已记录 ✓';
+  p.opts.forEach(o=>{
+    const btn=wrap.querySelector(`[data-opt="${o.id}"]`);btn.classList.add('voted');
+    if(o.id===mine)btn.classList.add('mine');
+    const pct=total?Math.round(counts[o.id]/total*100):0;
+    btn.querySelector('.pct').textContent=pct+'%';
+    setTimeout(()=>btn.querySelector('.fill').style.width=pct+'%',120);
+  });
+}
+
+/* ============ RENDER: DILEMMAS ============ */
+function renderDilemmas(){
+  const store=seedDil(),voted=LS.get(K.dvote,{}),list=document.getElementById('dilemmaList');
+  DILEMMAS.forEach((d,i)=>{
+    const el=document.createElement('div');el.className='dilemma reveal';el.id='dil-'+d.id;el.style.transitionDelay=(i*70)+'ms';
+    el.innerHTML=`<div class="dtag">情景 ${i+1} · Scenario</div>
+      <div class="scn">${d.scn}</div><div class="scn-en">${d.en}</div>
+      <div class="choices">
+        <div class="choice A" data-dil="${d.id}" data-c="A"><div class="ck">选项 A</div><div class="ctext">${d.A}</div><div class="cbar"><i></i></div><div class="cpct"></div></div>
+        <div class="choice B" data-dil="${d.id}" data-c="B"><div class="ck">选项 B</div><div class="ctext">${d.B}</div><div class="cbar"><i></i></div><div class="cpct"></div></div>
+      </div>
+      <div class="dnote">${d.note}</div>`;
+    list.appendChild(el);
+    if(voted[d.id])lockDil(d,store,voted[d.id]);
+  });
+  list.querySelectorAll('.choice').forEach(c=>c.addEventListener('click',()=>{
+    const did=c.dataset.dil,ch=c.dataset.c,voted=LS.get(K.dvote,{});
+    if(voted[did])return;
+    const store=LS.get(K.dil,{});store[did][ch]++;LS.set(K.dil,store);
+    voted[did]=ch;LS.set(K.dvote,voted);
+    lockDil(DILEMMAS.find(d=>d.id===did),store,ch);updateLive();
+  }));
+}
+function lockDil(d,store,mine){
+  const el=document.getElementById('dil-'+d.id);el.classList.add('revealed');
+  const c=store[d.id],total=c.A+c.B;
+  ['A','B'].forEach(k=>{
+    const node=el.querySelector(`[data-c="${k}"]`);node.classList.add('locked');
+    if(k===mine)node.classList.add('mine');
+    const pct=total?Math.round(c[k]/total*100):0;
+    node.querySelector('.cpct').textContent=pct+'% · '+c[k]+' 票';
+    setTimeout(()=>node.querySelector('.cbar i').style.width=pct+'%',120);
+  });
+}
+
+/* ============ RENDER: DISCUSSION ============ */
+let sortMode='top';
+const SEED_COMMENTS=[
+  {id:'s1',name:'匿名同学',topic:'决策透明',text:'最可怕的不是 AI 会犯错，而是它犯错时没人能解释为什么，也没人负责。',votes:14,ts:Date.now()-1000*60*42},
+  {id:'s2',name:'Leo',topic:'就业自动化',text:"与其担心被取代，不如想想怎么用 AI 把自己变成那个'指挥 AI 的人'。",votes:9,ts:Date.now()-1000*60*88},
+  {id:'s3',name:'匿名同学',topic:'深度伪造',text:'以后看到任何视频的第一反应都会是"这是真的吗"，挺悲哀的。',votes:11,ts:Date.now()-1000*60*150}
+];
+function getComments(){
+  let c=LS.get(K.cm,null);
+  if(!c){c=SEED_COMMENTS.slice();LS.set(K.cm,c)}
+  return c;
+}
+function renderComments(){
+  const list=document.getElementById('commentList'),comments=getComments(),upv=LS.get(K.cmv,[]);
+  let sorted=comments.slice();
+  if(sortMode==='top')sorted.sort((a,b)=>b.votes-a.votes||b.ts-a.ts);
+  else sorted.sort((a,b)=>b.ts-a.ts);
+  if(!sorted.length){list.innerHTML='<div class="empty">还没有人发言，成为第一个吧 ✦</div>';return}
+  list.innerHTML='';
+  sorted.forEach(c=>{
+    const up=upv.includes(c.id);
+    const el=document.createElement('div');el.className='comment';
+    el.innerHTML=`<div class="cvote"><button class="${up?'up':''}" data-cid="${c.id}">▲</button><span class="cnum">${c.votes}</span></div>
+      <div class="cbody"><div class="cmeta"><span class="cname">${esc(c.name||'匿名同学')}</span><span class="ctopic">${esc(c.topic)}</span><span class="ctime">${timeAgo(c.ts)}</span></div>
+      <div class="ctext-body">${esc(c.text)}</div></div>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('.cvote button').forEach(b=>b.addEventListener('click',()=>{
+    const cid=b.dataset.cid,comments=getComments(),upv=LS.get(K.cmv,[]),c=comments.find(x=>x.id===cid);
+    if(!c)return;
+    if(upv.includes(cid)){c.votes--;upv.splice(upv.indexOf(cid),1)}else{c.votes++;upv.push(cid)}
+    LS.set(K.cm,comments);LS.set(K.cmv,upv);renderComments();
+  }));
+}
+function postComment(){
+  const txt=document.getElementById('dText').value.trim();
+  if(!txt){document.getElementById('dText').focus();return}
+  const comments=getComments();
+  comments.push({id:'c'+Date.now(),name:document.getElementById('dName').value.trim(),topic:document.getElementById('dTopic').value,text:txt,votes:1,ts:Date.now()});
+  LS.set(K.cm,comments);
+  const upv=LS.get(K.cmv,[]);upv.push('c'+(Date.now()));LS.set(K.cmv,upv);
+  document.getElementById('dText').value='';document.getElementById('charHint').textContent='0 / 280';
+  sortMode='new';document.querySelectorAll('.disc-sort button').forEach(b=>b.classList.toggle('on',b.dataset.sort==='new'));
+  renderComments();
+}
+
+/* ============ HELPERS ============ */
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function timeAgo(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return '刚刚';if(s<3600)return Math.floor(s/60)+' 分钟前';if(s<86400)return Math.floor(s/3600)+' 小时前';return Math.floor(s/86400)+' 天前'}
+function updateLive(){
+  const ps=LS.get(K.polls,{}),ds=LS.get(K.dil,{});let total=0;
+  Object.values(ps).forEach(o=>Object.values(o).forEach(v=>total+=v));
+  Object.values(ds).forEach(o=>{total+=o.A+o.B});
+  const comments=getComments();
+  document.getElementById('liveCount').innerHTML=`已收集 <b style="color:#fff">${total}</b> 次投票 · <b style="color:#fff">${comments.length}</b> 条讨论`;
+}
+
+/* ============ INIT ============ */
+renderTopics();renderPolls();renderDilemmas();renderComments();updateLive();
+
+document.getElementById('postBtn').addEventListener('click',postComment);
+document.getElementById('dText').addEventListener('input',e=>document.getElementById('charHint').textContent=e.target.value.length+' / 280');
+document.querySelectorAll('.disc-sort button').forEach(b=>b.addEventListener('click',()=>{
+  sortMode=b.dataset.sort;document.querySelectorAll('.disc-sort button').forEach(x=>x.classList.toggle('on',x===b));renderComments();
+}));
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(confirm('确定要清空你在本设备上的所有投票和留言吗？此操作不可撤销。')){
+    Object.values(K).forEach(k=>localStorage.removeItem(k));location.reload();
+  }
+});
+
+/* reveal on scroll */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
