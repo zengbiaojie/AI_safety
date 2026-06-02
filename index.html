@@ -144,6 +144,34 @@ section.block{padding:62px 0;position:relative}
 .opt.mine{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .opt.mine .lab::before{content:"✓ ";color:var(--cyan);font-weight:700}
 .poll-foot{font-family:var(--mono);font-size:12px;color:var(--ink-faint);margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+.poll .del-poll{font-family:var(--mono);font-size:11px;color:var(--ink-faint);background:transparent;border:1px solid var(--border);padding:4px 10px;border-radius:7px;cursor:pointer;transition:.2s;float:right;margin-bottom:-4px}
+.poll .del-poll:hover{color:var(--pink);border-color:var(--pink)}
+.poll .custom-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--cyan);background:color-mix(in oklch,var(--cyan) 14%,transparent);padding:2px 9px;border-radius:99px;margin-bottom:12px;display:inline-block}
+
+/* ---------- create poll ---------- */
+.newpoll{margin-top:8px}
+.newpoll-toggle{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink-dim);background:rgba(140,150,255,0.04);
+  border:1px dashed var(--border-bright);border-radius:var(--r);padding:16px;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.newpoll-toggle:hover{color:var(--ink);background:rgba(140,150,255,0.1);border-color:var(--blue)}
+.newpoll-toggle .np-plus{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(120deg,var(--blue),var(--violet));color:#fff;font-weight:700;font-size:16px}
+.newpoll-form{background:var(--panel);border:1px solid var(--border-bright);border-radius:var(--r);padding:24px;backdrop-filter:blur(8px);animation:rise .35s ease both}
+.np-title{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-bottom:16px}
+.newpoll-form input{font-family:var(--sans);width:100%;background:rgba(8,8,18,0.6);border:1px solid var(--border);border-radius:10px;color:var(--ink);padding:11px 14px;font-size:14.5px;outline:none;transition:.2s;margin-bottom:10px}
+.newpoll-form input:focus{border-color:var(--blue);box-shadow:0 0 0 3px oklch(0.72 0.17 252 / 0.18)}
+#npQ{font-family:var(--serif);font-size:16px;font-weight:500}
+.np-opts{margin:6px 0 2px}
+.np-optrow{display:flex;gap:8px;align-items:center}
+.np-optrow .np-opt{margin-bottom:8px}
+.np-optrow .np-rm{flex:none;width:34px;height:42px;margin-bottom:8px;border-radius:9px;background:rgba(140,150,255,0.05);border:1px solid var(--border);color:var(--ink-faint);cursor:pointer;font-size:16px;transition:.2s}
+.np-optrow .np-rm:hover{color:var(--pink);border-color:var(--pink)}
+.np-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;flex-wrap:wrap}
+.np-add{font-family:var(--mono);font-size:12.5px;background:transparent;border:1px solid var(--border);color:var(--ink-dim);padding:8px 14px;border-radius:9px;cursor:pointer;transition:.2s}
+.np-add:hover{border-color:var(--blue);color:var(--cyan)}
+.np-add:disabled{opacity:.4;cursor:not-allowed}
+.np-right{display:flex;gap:10px;align-items:center}
+.np-cancel{font-family:var(--sans);font-size:14px;background:transparent;border:none;color:var(--ink-faint);cursor:pointer;padding:8px}
+.np-cancel:hover{color:var(--ink)}
+.np-err{font-family:var(--mono);font-size:12px;color:var(--pink);margin-top:12px;min-height:1px}
 
 /* ---------- dilemmas ---------- */
 .dgrid{display:grid;gap:18px}
@@ -270,6 +298,27 @@ footer .fnote{font-family:var(--mono);font-size:12px;color:var(--ink-faint);max-
     <p class="intro">投票后立即看到全班的实时分布。每道题只能投一次（数据保存在你的浏览器中）。</p>
   </div>
   <div id="pollList"></div>
+
+  <div class="newpoll reveal">
+    <button class="newpoll-toggle" id="npToggle"><span class="np-plus">+</span> 发布一个新投票 / Create a poll</button>
+    <div class="newpoll-form" id="npForm" hidden>
+      <div class="np-title">新投票 · New Poll</div>
+      <input id="npQ" type="text" placeholder="投票问题，例如：AI 应该被允许创作艺术吗？" maxlength="80" />
+      <input id="npEn" type="text" placeholder="English subtitle（可选 / optional）" maxlength="90" />
+      <div class="np-opts" id="npOpts">
+        <div class="np-optrow"><input type="text" class="np-opt" placeholder="选项 1" maxlength="40" /></div>
+        <div class="np-optrow"><input type="text" class="np-opt" placeholder="选项 2" maxlength="40" /></div>
+      </div>
+      <div class="np-actions">
+        <button class="np-add" id="npAdd">+ 添加选项</button>
+        <div class="np-right">
+          <button class="np-cancel" id="npCancel">取消</button>
+          <button class="btn btn-primary" id="npPublish">发布投票</button>
+        </div>
+      </div>
+      <div class="np-err" id="npErr"></div>
+    </div>
+  </div>
 </section>
 
 <!-- DILEMMA -->
@@ -365,11 +414,15 @@ const DILEMMAS=[
 
 /* ============ STORAGE ============ */
 const LS={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
-const K={polls:"aiE_polls",pvote:"aiE_pvote",dil:"aiE_dil",dvote:"aiE_dvote",cm:"aiE_cm",cmv:"aiE_cmv"};
+const K={polls:"aiE_polls",pvote:"aiE_pvote",dil:"aiE_dil",dvote:"aiE_dvote",cm:"aiE_cm",cmv:"aiE_cmv",custom:"aiE_custom"};
 
+function getCustomPolls(){return LS.get(K.custom,[])}
+function allPolls(){return POLLS.concat(getCustomPolls())}
 function seedPolls(){
-  let store=LS.get(K.polls,null);
-  if(!store){store={};POLLS.forEach(p=>{store[p.id]={};p.opts.forEach((o,i)=>{store[p.id][o.id]=p.seed[i]+Math.floor(Math.random()*7)})});LS.set(K.polls,store)}
+  let store=LS.get(K.polls,null)||{};
+  let changed=false;
+  allPolls().forEach(p=>{if(!store[p.id]){store[p.id]={};p.opts.forEach((o,i)=>{store[p.id][o.id]=(p.seed?p.seed[i]:0)+(p.custom?0:Math.floor(Math.random()*7))});changed=true}});
+  if(changed)LS.set(K.polls,store);
   return store;
 }
 function seedDil(){
@@ -398,10 +451,12 @@ function renderTopics(){
 /* ============ RENDER: POLLS ============ */
 function renderPolls(){
   const store=seedPolls(),voted=LS.get(K.pvote,{}),list=document.getElementById('pollList');
-  POLLS.forEach(p=>{
-    const wrap=document.createElement('div');wrap.className='poll reveal';wrap.id='poll-'+p.id;
-    let opts='';p.opts.forEach(o=>{opts+=`<button class="opt" data-poll="${p.id}" data-opt="${o.id}"><span class="fill"></span><span class="lab"><span>${o.t}</span><span class="pct"></span></span></button>`});
-    wrap.innerHTML=`<div class="q">${p.q}</div><div class="q-en">${p.en}</div>${opts}<div class="poll-foot"><span class="total"></span><span class="hint-vote">点击选项投票 →</span></div>`;
+  list.innerHTML='';
+  allPolls().forEach(p=>{
+    const wrap=document.createElement('div');wrap.className='poll reveal in';wrap.id='poll-'+p.id;
+    let opts='';p.opts.forEach(o=>{opts+=`<button class="opt" data-poll="${p.id}" data-opt="${o.id}"><span class="fill"></span><span class="lab"><span>${esc(o.t)}</span><span class="pct"></span></span></button>`});
+    const tag=p.custom?`<button class="del-poll" data-delpoll="${p.id}">删除</button><span class="custom-tag">现场发布 · LIVE</span><br>`:'';
+    wrap.innerHTML=`${tag}<div class="q">${esc(p.q)}</div>${p.en?`<div class="q-en">${esc(p.en)}</div>`:'<div class="q-en"></div>'}${opts}<div class="poll-foot"><span class="total"></span><span class="hint-vote">点击选项投票 →</span></div>`;
     list.appendChild(wrap);
     if(voted[p.id])lockPoll(p,store,voted[p.id]);
   });
@@ -410,7 +465,15 @@ function renderPolls(){
     if(voted[pid])return;
     const store=LS.get(K.polls,{});store[pid][oid]++;LS.set(K.polls,store);
     voted[pid]=oid;LS.set(K.pvote,voted);
-    lockPoll(POLLS.find(p=>p.id===pid),store,oid);updateLive();
+    lockPoll(allPolls().find(p=>p.id===pid),store,oid);updateLive();
+  }));
+  list.querySelectorAll('.del-poll').forEach(b=>b.addEventListener('click',()=>{
+    const pid=b.dataset.delpoll;
+    if(!confirm('删除这个投票？已有的票数也会一并清除。'))return;
+    LS.set(K.custom,getCustomPolls().filter(p=>p.id!==pid));
+    const store=LS.get(K.polls,{});delete store[pid];LS.set(K.polls,store);
+    const voted=LS.get(K.pvote,{});delete voted[pid];LS.set(K.pvote,voted);
+    renderPolls();updateLive();
   }));
 }
 function lockPoll(p,store,mine){
@@ -531,6 +594,54 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
   if(confirm('确定要清空你在本设备上的所有投票和留言吗？此操作不可撤销。')){
     Object.values(K).forEach(k=>localStorage.removeItem(k));location.reload();
   }
+});
+
+/* ============ CREATE POLL ============ */
+const npForm=document.getElementById('npForm'),npToggle=document.getElementById('npToggle');
+function npReset(){
+  document.getElementById('npQ').value='';document.getElementById('npEn').value='';
+  document.getElementById('npErr').textContent='';
+  document.getElementById('npOpts').innerHTML=
+    '<div class="np-optrow"><input type="text" class="np-opt" placeholder="选项 1" maxlength="40" /></div>'+
+    '<div class="np-optrow"><input type="text" class="np-opt" placeholder="选项 2" maxlength="40" /></div>';
+  npSyncRemove();
+}
+function npSyncRemove(){
+  const rows=document.querySelectorAll('#npOpts .np-optrow');
+  rows.forEach((r,i)=>{
+    let rm=r.querySelector('.np-rm');
+    if(rows.length>2){
+      if(!rm){rm=document.createElement('button');rm.className='np-rm';rm.type='button';rm.textContent='×';rm.addEventListener('click',()=>{r.remove();npSyncRemove();updateAddState()});r.appendChild(rm)}
+    }else if(rm){rm.remove()}
+    r.querySelector('.np-opt').placeholder='选项 '+(i+1);
+  });
+  updateAddState();
+}
+function updateAddState(){document.getElementById('npAdd').disabled=document.querySelectorAll('#npOpts .np-optrow').length>=5}
+npToggle.addEventListener('click',()=>{
+  const open=!npForm.hidden;npForm.hidden=open;
+  if(!open){npReset();npForm.scrollIntoView({block:'nearest'})}
+});
+document.getElementById('npCancel').addEventListener('click',()=>{npForm.hidden=true});
+document.getElementById('npAdd').addEventListener('click',()=>{
+  if(document.querySelectorAll('#npOpts .np-optrow').length>=5)return;
+  const row=document.createElement('div');row.className='np-optrow';
+  row.innerHTML='<input type="text" class="np-opt" maxlength="40" />';
+  document.getElementById('npOpts').appendChild(row);npSyncRemove();row.querySelector('input').focus();
+});
+document.getElementById('npPublish').addEventListener('click',()=>{
+  const q=document.getElementById('npQ').value.trim();
+  const en=document.getElementById('npEn').value.trim();
+  const opts=[...document.querySelectorAll('#npOpts .np-opt')].map(i=>i.value.trim()).filter(Boolean);
+  const err=document.getElementById('npErr');
+  if(!q){err.textContent='请填写投票问题。';return}
+  if(opts.length<2){err.textContent='至少需要 2 个非空选项。';return}
+  const id='cu'+Date.now();
+  const poll={id,q,en,custom:true,opts:opts.map((t,i)=>({id:'o'+i,t})),seed:opts.map(()=>0)};
+  const list=getCustomPolls();list.push(poll);LS.set(K.custom,list);
+  renderPolls();updateLive();
+  npForm.hidden=true;
+  document.getElementById('poll-'+id).scrollIntoView({behavior:'smooth',block:'center'});
 });
 
 /* reveal on scroll */
